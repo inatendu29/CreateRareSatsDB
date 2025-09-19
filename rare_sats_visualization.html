@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rare Satoshi Indexer - Visual Architecture</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.6.1/mermaid.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        h1, h2 {
+            color: white;
+            text-align: center;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            color: #f0f0f0;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+        .diagram-container {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        .mermaid {
+            text-align: center;
+            margin: 20px auto;
+        }
+        .legend {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+        .legend h3 {
+            color: #333;
+            margin-top: 0;
+        }
+        .legend-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            padding: 8px;
+            background: white;
+            border-radius: 5px;
+            border-left: 4px solid;
+        }
+        .legend-item.main { border-left-color: #4CAF50; }
+        .legend-item.sub { border-left-color: #2196F3; }
+        .legend-item.special { border-left-color: #FF9800; }
+        .legend-item.block { border-left-color: #9C27B0; }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🪙 Rare Satoshi Indexer Architecture</h1>
+        <p class="subtitle">Visual representation of the Bitcoin rare satoshis indexing system</p>
+
+        <!-- Script Flow Diagram -->
+        <div class="diagram-container">
+            <h2 style="color: #333;">Script Execution Flow</h2>
+            <div class="mermaid">
+                graph TB
+                    Start([Script Start]) --> Init[Initialize Components]
+                    Init --> DBConn[Connect to PostgreSQL]
+                    Init --> BTCConn[Connect to Bitcoin Node]
+                    
+                    DBConn --> CheckTable{Table Exists?}
+                    CheckTable -->|No| CreateTable[Create rare_sats_master]
+                    CheckTable -->|Yes| CheckProgress[Get Last Processed Block]
+                    CreateTable --> CheckProgress
+                    
+                    CheckProgress --> CalcRanges[Calculate Block Ranges - 0 to 6,930,000]
+                    
+                    CalcRanges --> GetHeight[Get Current Chain Height]
+                    GetHeight --> PreCalc[Pre-calculate All Palindromes - 1-17 digits]
+                    
+                    PreCalc --> ProcessLoop[Process Blocks in Parallel - 16 threads]
+                    
+                    ProcessLoop --> BlockProcess{For Each Block}
+                    
+                    BlockProcess --> GetBlock[Try Get Block Info from Bitcoin Node]
+                    GetBlock -->|Success| RealData[Use Real Timestamp]
+                    GetBlock -->|Fail| EstData[Estimate Timestamp]
+                    
+                    RealData --> GenRare
+                    EstData --> GenRare[Generate Rare Sats]
+                    
+                    GenRare --> Uncommon[First Sat: Uncommon]
+                    GenRare --> BlackUnc[Last Sat: Black Uncommon]
+                    GenRare --> Alpha[Multiples of 100M: Alpha]
+                    GenRare --> Omega[99,999,999 pattern: Omega]
+                    GenRare --> Palindrome[Binary Search Palindromes]
+                    
+                    Uncommon --> Analyze
+                    BlackUnc --> Analyze
+                    Alpha --> Analyze
+                    Omega --> Analyze
+                    Palindrome --> Analyze[Analyze Satoshi Properties]
+                    
+                    Analyze --> CheckProps{Check Properties}
+                    CheckProps --> Trilling[Count Consecutive Digits]
+                    CheckProps --> Digits[Check 1D/2D/3D]
+                    CheckProps --> Tesla[Check Tesla 369]
+                    CheckProps --> Prime[Check if Prime]
+                    CheckProps --> Fibo[Check Fibonacci]
+                    CheckProps --> Special[Check Special Blocks]
+                    
+                    Trilling --> Batch
+                    Digits --> Batch
+                    Tesla --> Batch
+                    Prime --> Batch
+                    Fibo --> Batch
+                    Special --> Batch[Add to Batch]
+                    
+                    Batch --> BatchFull{Batch 10000 or more?}
+                    BatchFull -->|Yes| Insert[Insert to Database]
+                    BatchFull -->|No| NextBlock[Next Block]
+                    Insert --> NextBlock
+                    
+                    NextBlock --> MoreBlocks{More Blocks?}
+                    MoreBlocks -->|Yes| BlockProcess
+                    MoreBlocks -->|No| FinalInsert[Insert Remaining]
+                    
+                    FinalInsert --> CreateIdx[Create Indexes - 40+ indexes]
+                    CreateIdx --> Stats[Update Statistics]
+                    Stats --> End([Complete])
+                    
+                    style Start fill:#4CAF50
+                    style End fill:#4CAF50
+                    style GenRare fill:#FF9800
+                    style Analyze fill:#2196F3
+                    style Insert fill:#9C27B0
+            </div>
+        </div>
+
+        <!-- Database Schema Diagram -->
+        <div class="diagram-container">
+            <h2 style="color: #333;">Database Column Relationships</h2>
+            <div class="mermaid">
+                erDiagram
+                    RARE_SATS_MASTER {
+                        bigint sat_number PK
+                        integer creation_block_id
+                        date creation_date
+                        boolean creation_block_node_synchro_flag
+                    }
+                    
+                    COUNTING_PROPS {
+                        smallint trilling
+                        smallint zero_count
+                        smallint nine_count
+                    }
+                    
+                    MAIN_CATEGORIES {
+                        boolean is_uncommon_flag
+                        boolean is_blackuncommon_flag
+                        boolean is_alpha_flag
+                        boolean is_omega_flag
+                        boolean is_palindrome_flag
+                        boolean is_epic_flag
+                        boolean is_rare_flag
+                    }
+                    
+                    DIGIT_PATTERNS {
+                        boolean is_1d_flag
+                        boolean is_2d_flag
+                        boolean is_3d_flag
+                        boolean is_tesla_flag
+                        boolean is_nova_flag
+                    }
+                    
+                    PALINDROME_TYPES {
+                        boolean is_perfectpalinception_flag
+                        boolean is_uniformpalinception_flag
+                        boolean is_paliblock_flag
+                        boolean is_sequencepali_flag
+                    }
+                    
+                    SPECIAL_BLOCKS {
+                        boolean is_nakamoto_flag
+                        boolean is_halfinney_flag
+                        boolean is_pizza_flag
+                        boolean is_silkroad_flag
+                        boolean is_jpeg_flag
+                        boolean is_hitman_flag
+                        boolean is_trump_flag
+                        boolean is_block9_flag
+                        boolean is_block78_flag
+                        boolean is_block286_flag
+                        boolean is_block666_flag
+                        boolean is_block9450_flag
+                    }
+                    
+                    MATHEMATICAL {
+                        boolean is_prime_flag
+                        boolean is_fibonacci_flag
+                    }
+                    
+                    HISTORICAL {
+                        boolean is_vintage_flag
+                        boolean is_rodamorname_flag
+                        boolean is_legacy_flag
+                    }
+                    
+                    TRACKING {
+                        text last_txid
+                        integer last_block_height
+                        integer last_vout_index
+                        bigint last_position_in_vout
+                        text last_address
+                        bigint last_value_sats
+                        boolean last_has_inscription
+                        boolean ever_had_inscription
+                    }
+                    
+                    RARE_SATS_MASTER ||--o{ COUNTING_PROPS : contains
+                    RARE_SATS_MASTER ||--o{ MAIN_CATEGORIES : classified_as
+                    RARE_SATS_MASTER ||--o{ DIGIT_PATTERNS : has_pattern
+                    RARE_SATS_MASTER ||--o{ PALINDROME_TYPES : palindrome_subtype
+                    RARE_SATS_MASTER ||--o{ SPECIAL_BLOCKS : mined_in
+                    RARE_SATS_MASTER ||--o{ MATHEMATICAL : satisfies
+                    RARE_SATS_MASTER ||--o{ HISTORICAL : belongs_to
+                    RARE_SATS_MASTER ||--o{ TRACKING : tracked_by
+            </div>
+        </div>
+
+        <!-- Key Statistics -->
+        <div class="diagram-container">
+            <h2 style="color: #333;">Key Statistics</h2>
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-number">21,000,000</div>
+                    <div class="stat-label">Total BTC Supply</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">~6,930,000</div>
+                    <div class="stat-label">Total Blocks to Mine</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">210,000</div>
+                    <div class="stat-label">Blocks per Halving</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">2,016</div>
+                    <div class="stat-label">Blocks per Difficulty Adjustment</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">16</div>
+                    <div class="stat-label">Parallel Workers</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">40+</div>
+                    <div class="stat-label">Database Indexes</div>
+                </div>
+            </div>
+
+            <!-- Category Legend -->
+            <div class="legend">
+                <h3>Satoshi Categories</h3>
+                <div class="legend-grid">
+                    <div class="legend-item main">
+                        <strong>Uncommon:</strong>&nbsp;First satoshi of each block
+                    </div>
+                    <div class="legend-item main">
+                        <strong>Black Uncommon:</strong>&nbsp;Last satoshi of each block
+                    </div>
+                    <div class="legend-item main">
+                        <strong>Alpha:</strong>&nbsp;Multiples of 100,000,000
+                    </div>
+                    <div class="legend-item main">
+                        <strong>Omega:</strong>&nbsp;99,999,999 pattern sats
+                    </div>
+                    <div class="legend-item sub">
+                        <strong>Palindrome:</strong>&nbsp;Same forward and backward
+                    </div>
+                    <div class="legend-item sub">
+                        <strong>1D/2D/3D:</strong>&nbsp;Uses 1, 2, or 3 unique digits
+                    </div>
+                    <div class="legend-item sub">
+                        <strong>Tesla:</strong>&nbsp;Contains only 3, 6, and 9
+                    </div>
+                    <div class="legend-item special">
+                        <strong>Epic:</strong>&nbsp;First sat after halving
+                    </div>
+                    <div class="legend-item special">
+                        <strong>Rare:</strong>&nbsp;First sat after difficulty adjustment
+                    </div>
+                    <div class="legend-item block">
+                        <strong>Nakamoto:</strong>&nbsp;From Satoshi's blocks
+                    </div>
+                    <div class="legend-item block">
+                        <strong>Hal Finney:</strong>&nbsp;From Hal's blocks
+                    </div>
+                    <div class="legend-item block">
+                        <strong>Vintage:</strong>&nbsp;First 1000 blocks
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Process Flow Details -->
+        <div class="diagram-container">
+            <h2 style="color: #333;">Detailed Processing Pipeline</h2>
+            <div class="mermaid">
+                graph LR
+                    subgraph "Input"
+                        BTC[Bitcoin Node - RPC Connection]
+                        DB[(PostgreSQL Database)]
+                    end
+                    
+                    subgraph "Processing"
+                        CalcRange[Block Range Calculator]
+                        PalGen[Palindrome Generator]
+                        BlockProc[Block Processor]
+                        SatAnalyze[Satoshi Analyzer]
+                    end
+                    
+                    subgraph "Parallel Processing"
+                        W1[Worker 1]
+                        W2[Worker 2]
+                        W3[Worker ...]
+                        W16[Worker 16]
+                    end
+                    
+                    subgraph "Output"
+                        Batch[Batch Accumulator]
+                        Insert[Database Inserter]
+                        Index[Index Creator]
+                    end
+                    
+                    BTC --> CalcRange
+                    CalcRange --> PalGen
+                    PalGen --> BlockProc
+                    
+                    BlockProc --> W1
+                    BlockProc --> W2
+                    BlockProc --> W3
+                    BlockProc --> W16
+                    
+                    W1 --> SatAnalyze
+                    W2 --> SatAnalyze
+                    W3 --> SatAnalyze
+                    W16 --> SatAnalyze
+                    
+                    SatAnalyze --> Batch
+                    Batch --> Insert
+                    Insert --> DB
+                    DB --> Index
+                    
+                    style BTC fill:#FF9800
+                    style DB fill:#4CAF50
+                    style SatAnalyze fill:#2196F3
+                    style Insert fill:#9C27B0
+            </div>
+        </div>
+    </div>
+
+    <script>
+        mermaid.initialize({ 
+            startOnLoad: true,
+            theme: 'default',
+            themeVariables: {
+                primaryColor: '#667eea',
+                primaryTextColor: '#fff',
+                primaryBorderColor: '#7c3aed',
+                lineColor: '#5b21b6',
+                secondaryColor: '#764ba2',
+                tertiaryColor: '#f3f4f6'
+            }
+        });
+    </script>
+</body>
+</html>
